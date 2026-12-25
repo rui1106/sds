@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#040918" />
+  <title>冬日星光 · 3D 粒子圣诞树贺卡</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 3D WebGL 舞台 -->
+  <div id="canvas-container" aria-label="3D 粒子圣诞树互动场景"></div>
+
+  <!-- 极光背景微光层 -->
+  <div class="aurora-glow" aria-hidden="true"></div>
+
+  <!-- 1. 开场星尘邀请封签 -->
+  <section id="intro-overlay" class="intro-overlay" role="dialog" aria-modal="true" aria-label="开启冬日星光贺卡">
+    <div class="intro-card glass-panel">
+      <div class="crystal-emblem" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="52" height="52" fill="none">
+          <path d="M32 4L35.5 24.5L56 28L35.5 31.5L32 52L28.5 31.5L8 28L28.5 24.5L32 4Z" fill="url(#starGrad)" />
+          <path d="M32 14L33.8 26.2L46 28L33.8 29.8L32 42L30.2 29.8L18 28L30.2 26.2L32 14Z" fill="#FFFFFF" fill-opacity="0.85" />
+          <circle cx="48" cy="14" r="2" fill="#BAE6FD" />
+          <circle cx="15" cy="44" r="1.6" fill="#C4B5FD" />
+          <defs>
+            <linearGradient id="starGrad" x1="8" y1="4" x2="56" y2="52" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#E0F2FE" />
+              <stop offset="0.5" stop-color="#7DD3FC" />
+              <stop offset="1" stop-color="#C4B5FD" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <p class="intro-eyebrow">MERRY CHRISTMAS · WINTER STARLIGHT</p>
+      <h1 class="intro-title">
+        送给 <span id="intro-recipient" class="highlight-name">亲爱的朋友</span> 的一份冬日星光
+      </h1>
+      <p id="intro-from-hint" class="intro-subtitle">轻触下方星芒，汇聚专属你的 3D 冰雪圣诞树</p>
+      <button id="btn-open-card" class="btn-primary btn-open" type="button">
+        <span class="btn-sparkle" aria-hidden="true">✦</span>
+        <span>开启星光贺卡</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 2. 顶部悬浮控制栏（开启后显示） -->
+  <header id="top-controls" class="top-controls hidden" aria-label="场景控制栏">
+    <div class="controls-left">
+      <button id="btn-morph" class="glass-pill" type="button" title="切换星河散开与圣诞树汇聚">
+        <span class="pill-icon" id="morph-icon" aria-hidden="true">✦</span>
+        <span id="morph-label">星河散开</span>
+      </button>
+    </div>
+    <div class="controls-right">
+      <button id="btn-music" class="glass-pill icon-only" type="button" aria-label="开关背景音乐" title="开关八音盒音乐">
+        <svg id="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+      <button id="btn-customize" class="glass-pill" type="button" title="定制专属祝福链接发给朋友">
+        <span class="pill-icon" aria-hidden="true">✎</span>
+        <span>定制贺卡</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 3. 底部半透明毛玻璃祝福卡片（可收起/展开） -->
+  <aside id="greeting-wrapper" class="greeting-wrapper hidden" aria-label="圣诞祝福卡片">
+    <!-- 收起状态的小胶囊 -->
+    <button id="btn-expand-greeting" class="glass-pill expand-pill hidden" type="button">
+      <span>✦ 展开祝福信笺</span>
+    </button>
+
+    <!-- 展开状态的毛玻璃卡片 -->
+    <div id="greeting-card" class="greeting-card glass-panel">
+      <div class="greeting-header">
+        <div class="greeting-to-line">
+          <span class="greeting-prefix">致</span>
+          <span id="card-recipient" class="greeting-name">亲爱的朋友</span>
+        </div>
+        <button id="btn-collapse-greeting" class="btn-ghost-icon" type="button" aria-label="收起祝福卡片" title="收起卡片，沉浸欣赏圣诞树">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+      </div>
+      <p id="card-message" class="greeting-message">愿这棵由星尘与雪光织就的圣诞树，为你照亮岁末的温柔与惊喜。愿新的一年，所念皆如愿，万事胜意，圣诞快乐！</p>
+      <div class="greeting-footer">
+        <span class="greeting-hint">拖拽旋转 · 滚轮/双指缩放</span>
+        <span class="greeting-from">—— <span id="card-sender">你的朋友</span></span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 4. 定制我的贺卡弹窗 -->
+  <div id="customize-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-panel glass-panel">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-title" class="modal-title">定制你的专属星光贺卡</h2>
+          <p class="modal-desc">无需登录，填写后生成专属链接发给朋友即可打开</p>
+        </div>
+        <button id="btn-close-modal" class="btn-ghost-icon" type="button" aria-label="关闭弹窗">✕</button>
+      </div>
+
+      <form id="customize-form" class="customize-form">
+        <div class="form-group">
+          <label for="input-to">收件人称呼</label>
+          <input id="input-to" type="text" maxlength="24" placeholder="例如：小明、亲爱的阿宁" autocomplete="off" />
+        </div>
+
+        <div class="form-group">
+          <div class="label-row">
+            <label for="input-msg">圣诞祝福语</label>
+            <div class="preset-chips">
+              <button type="button" class="chip" data-preset="0">温柔星光</button>
+              <button type="button" class="chip" data-preset="1">暖心挚友</button>
+              <button type="button" class="chip" data-preset="2">简短浪漫</button>
+            </div>
+          </div>
+          <textarea id="input-msg" rows="4" maxlength="240" placeholder="写下你想对 TA 说的话..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="input-from">你的署名</label>
+          <input id="input-from" type="text" maxlength="24" placeholder="例如：你的好朋友" autocomplete="off" />
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-preview-card" class="btn-secondary" type="button">应用预览</button>
+          <button id="btn-copy-link" class="btn-primary" type="submit">生成并复制专属链接</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- 本地零外链加载（兼容 file:// 双击与国内手机/微信秒开） -->
+  <script src="three.min.js"></script>
+  <script src="audio.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
